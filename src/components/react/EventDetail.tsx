@@ -73,7 +73,7 @@ export default function EventDetail({ quake, onClose }: Props) {
   });
 
   return (
-    <div className="pointer-events-auto flex max-h-[calc(100vh-4.5rem)] w-[360px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-edge bg-abyss/85 shadow-2xl backdrop-blur-2xl">
+    <div className="pointer-events-auto flex max-h-[52dvh] w-full flex-col overflow-hidden rounded-2xl border border-edge bg-abyss/85 shadow-2xl backdrop-blur-2xl sm:max-h-[calc(100dvh-4.5rem)] sm:w-[360px]">
       {/* Header */}
       <div className="flex items-start justify-between gap-3 border-b border-edge/60 p-4" style={{ background: `${color}12` }}>
         <div>

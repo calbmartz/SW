@@ -50,6 +50,7 @@ export default function Dashboard() {
   const [immersive, setImmersive] = useState(false);
   const [about, setAbout] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false); // mobile bottom-sheet expanded
 
   const abortRef = useRef<AbortController | null>(null);
   const emscBuf = useRef<Quake[]>([]);
@@ -121,7 +122,7 @@ export default function Dashboard() {
   // GSAP entrance.
   useEffect(() => {
     const ctx = gsap.context(() => {
-      gsap.from(".dock", { x: -48, opacity: 0, duration: 0.9, ease: "power3.out", delay: 0.15 });
+      gsap.from(".dock", { y: 40, opacity: 0, duration: 0.9, ease: "power3.out", delay: 0.15 });
       gsap.from(".topbar > *", { y: -24, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power3.out", delay: 0.3 });
       gsap.from(".legend", { y: 24, opacity: 0, duration: 0.7, ease: "power3.out", delay: 0.5 });
     }, scope);
@@ -132,7 +133,7 @@ export default function Dashboard() {
   const selected = quakes.find((q) => q.id === selectedId) ?? null;
 
   return (
-    <div ref={scope} className="relative h-screen w-screen overflow-hidden bg-void">
+    <div ref={scope} className="relative h-dvh w-screen overflow-hidden bg-void">
       {/* Full-bleed map */}
       <div className="absolute inset-0">
         <QuakeMap
@@ -145,8 +146,8 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Top-right cluster */}
-      <div className="topbar pointer-events-none absolute right-3 top-3 z-30 flex items-center gap-2">
+      {/* Top-right cluster (labels collapse to icons on mobile) */}
+      <div className="topbar pointer-events-none absolute right-2 top-2 z-40 flex items-center gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
         <button
           onClick={() => {
             const next = !soundOn;
@@ -157,72 +158,90 @@ export default function Dashboard() {
               playQuake(3); // confirmation blip
             }
           }}
-          className="pointer-events-auto rounded-full border border-edge bg-abyss/80 px-3.5 py-1.5 text-[11px] font-medium text-ink-soft backdrop-blur-xl transition-colors hover:border-pulse hover:text-ink"
+          className="pointer-events-auto rounded-full border border-edge bg-abyss/80 px-2.5 py-1.5 text-[11px] font-medium text-ink-soft backdrop-blur-xl transition-colors hover:border-pulse hover:text-ink sm:px-3.5"
           title={soundOn ? "Mute new-event sound" : "Play a sound on new events"}
         >
-          {soundOn ? "🔊 Sound" : "🔇 Muted"}
+          {soundOn ? "🔊" : "🔇"}
+          <span className="hidden sm:inline">{soundOn ? " Sound" : " Muted"}</span>
         </button>
         <button
           onClick={() => setAbout(true)}
-          className="pointer-events-auto rounded-full border border-edge bg-abyss/80 px-3.5 py-1.5 text-[11px] font-medium text-ink-soft backdrop-blur-xl transition-colors hover:border-pulse hover:text-ink"
+          className="pointer-events-auto rounded-full border border-edge bg-abyss/80 px-2.5 py-1.5 text-[11px] font-medium text-ink-soft backdrop-blur-xl transition-colors hover:border-pulse hover:text-ink sm:px-3.5"
+          title="About & safety"
         >
-          About &amp; safety
+          <span className="sm:hidden">ⓘ</span>
+          <span className="hidden sm:inline">About &amp; safety</span>
         </button>
         <button
           onClick={() => setImmersive((v) => !v)}
-          className="pointer-events-auto rounded-full border border-edge bg-abyss/80 px-3.5 py-1.5 text-[11px] font-medium text-ink-soft backdrop-blur-xl transition-colors hover:border-pulse hover:text-ink"
+          className="pointer-events-auto rounded-full border border-edge bg-abyss/80 px-2.5 py-1.5 text-[11px] font-medium text-ink-soft backdrop-blur-xl transition-colors hover:border-pulse hover:text-ink sm:px-3.5"
+          title={immersive ? "Show panel" : "Immersive (hide panels)"}
         >
-          {immersive ? "◧ Show panel" : "⛶ Immersive"}
+          {immersive ? "◧" : "⛶"}
+          <span className="hidden sm:inline">{immersive ? " Show panel" : " Immersive"}</span>
         </button>
       </div>
 
-      {/* Selected event detail (top-right, below the buttons) */}
+      {/* Selected event detail — top card on mobile, top-right on desktop */}
       {selected && (
-        <div className="pointer-events-none absolute right-3 top-14 z-30">
+        <div className="pointer-events-none absolute inset-x-2 top-12 z-30 sm:inset-x-auto sm:right-3 sm:top-14">
           <EventDetail quake={selected} onClose={() => setSelectedId(null)} />
         </div>
       )}
 
-      {/* Left command dock */}
+      {/* Command dock — left rail on desktop, collapsible bottom sheet on mobile */}
       <div
-        className={`dock pointer-events-none absolute left-3 top-3 z-30 flex h-[calc(100vh-1.5rem)] w-[360px] max-w-[calc(100vw-1.5rem)] flex-col transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          immersive ? "-translate-x-[130%]" : "translate-x-0"
-        }`}
+        className={`dock pointer-events-none absolute z-30 flex flex-col transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
+          inset-x-2 bottom-2 max-h-[72dvh]
+          lg:inset-x-auto lg:bottom-auto lg:left-3 lg:top-3 lg:h-[calc(100dvh-1.5rem)] lg:max-h-none lg:w-[360px]
+          ${
+            immersive
+              ? "translate-y-[130%] lg:translate-y-0 lg:-translate-x-[130%]"
+              : "translate-y-0 lg:translate-x-0"
+          }`}
       >
         <div className="pointer-events-auto flex h-full flex-col overflow-hidden rounded-3xl border border-edge bg-abyss/80 shadow-2xl backdrop-blur-2xl">
+          {/* Mobile grab handle — tap to expand/collapse the sheet */}
+          <button
+            onClick={() => setSheetOpen((v) => !v)}
+            className="flex shrink-0 items-center justify-center py-2 lg:hidden"
+            aria-label={sheetOpen ? "Collapse panel" : "Expand panel"}
+          >
+            <span className="h-1 w-10 rounded-full bg-edge" />
+          </button>
+
           {/* Brand + status */}
-          <div className="flex items-center justify-between border-b border-edge/60 px-5 py-4">
+          <div className="flex shrink-0 items-center justify-between border-b border-edge/60 px-5 pb-3 pt-1 lg:py-4">
             <div className="flex items-center gap-2">
               <span className="breathe inline-block h-2.5 w-2.5 rounded-full bg-pulse" />
               <span className="font-display text-sm font-bold tracking-tight text-ink">
                 SEISMIC&nbsp;WATCH
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <StatusPill status={status} />
-            </div>
+            <StatusPill status={status} />
           </div>
 
           {/* Wire + reconcile line */}
-          <div className="flex items-center justify-between px-5 py-2.5">
+          <div className="flex shrink-0 items-center justify-between px-5 py-2.5">
             <WirePill wire={wire} lastPush={lastPush} />
             <span className="font-mono text-[10px] text-ink-faint">
               {updatedAt ? new Date(updatedAt).toLocaleTimeString() : "—"} · USGS+EMSC
             </span>
           </div>
 
-          {/* Compact snapshot */}
-          <div className="px-5 pb-3">
+          {/* Compact snapshot — hidden on a collapsed mobile sheet */}
+          <div className={`shrink-0 px-5 pb-3 ${sheetOpen ? "" : "hidden"} lg:block`}>
             <StatsRail quakes={quakes} />
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 border-y border-edge/60 px-3 py-2">
+          <div className="flex shrink-0 gap-1 border-y border-edge/60 px-3 py-2">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => {
                   setTab(t.id);
+                  setSheetOpen(true); // tapping a tab opens the mobile sheet
                   // The "Map" tab pulls the camera back out to the whole globe.
                   // Fresh array each press so the fly-to effect always re-fires.
                   if (t.id === "controls") setFlyTo([-179, -58, 179, 76]);
@@ -236,8 +255,8 @@ export default function Dashboard() {
             ))}
           </div>
 
-          {/* Tab content */}
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          {/* Tab content — collapsed away on a closed mobile sheet */}
+          <div className={`min-h-0 flex-1 overflow-y-auto px-5 py-4 ${sheetOpen ? "" : "hidden"} lg:block`}>
             {tab === "controls" && (
               <Controls
                 mag={mag}
@@ -261,8 +280,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Magnitude legend */}
-      <div className="legend pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-edge bg-abyss/80 px-5 py-2 backdrop-blur-xl">
+      {/* Magnitude legend (hidden on mobile — the bottom sheet owns that area) */}
+      <div className="legend pointer-events-none absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-edge bg-abyss/80 px-5 py-2 backdrop-blur-xl lg:flex">
         <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink-faint">Magnitude</span>
         {MAG_BANDS.slice().reverse().map((b) => (
           <span key={b.label} className="flex items-center gap-1.5 text-[10px] text-ink-soft">
